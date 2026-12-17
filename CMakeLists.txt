@@ -23,6 +23,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # a production release build leaves warnings and sanitizers off; these opt into them for development
 option(TIDESDB_WITH_SANITIZER "build with address+undefined sanitizer in tidesdb" OFF)
 option(TIDESDB_WITH_TSAN "build with thread sanitizer in tidesdb (mutually exclusive with TIDESDB_WITH_SANITIZER)" OFF)
+option(TIDESDB_ALLOW_ROOT "allow opening databases as root on POSIX systems" OFF)
 option(TIDESDB_BUILD_TESTS "enable building tests in tidesdb" ON)
 option(TIDESDB_BUILD_FUZZERS "build the model-based fuzz harnesses (libFuzzer under Clang, plus a standalone/ci runner)" OFF)
 option(TIDESDB_BUILD_BENCH "build the tidesdb_bench benchmark driver" OFF)
@@ -77,6 +78,10 @@ if(NOT DEFINED BUILD_SHARED_LIBS)
     else()
         set(BUILD_SHARED_LIBS ON)
     endif()
+endif()
+
+if(TIDESDB_ALLOW_ROOT)
+    add_compile_definitions(TIDESDB_ALLOW_ROOT=1)
 endif()
 
 if(MINGW)

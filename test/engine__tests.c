@@ -533,8 +533,7 @@ static uid_t engine_test_fake_root_euid(void)
 }
 #endif
 
-/* opening as root is refused before anything touches the directory, so no root-owned files land on
- * disk */
+/* only an explicit build option permits root to create database files */
 void test_engine_open_as_root(void)
 {
 #ifndef _WIN32
@@ -544,15 +543,23 @@ void test_engine_open_as_root(void)
 
     engine_test_set_geteuid(engine_test_fake_root_euid);
     tidesdb_t *db = NULL;
-    ASSERT_EQ(tidesdb_open(&cfg, &db), TDB_ERR_ROOT_EXECUTION);
-    ASSERT_TRUE(db == NULL);
+    const int rc = tidesdb_open(&cfg, &db);
     engine_test_set_geteuid(NULL); /* restore before anything else can fail */
+#ifdef TIDESDB_ALLOW_ROOT
+    ASSERT_EQ(rc, TDB_SUCCESS);
+    ASSERT_TRUE(db != NULL);
+    ASSERT_EQ(tidesdb_close(db), TDB_SUCCESS);
+#else
+    ASSERT_EQ(rc, TDB_ERR_ROOT_EXECUTION);
+    ASSERT_TRUE(db == NULL);
 
     /* the check runs before engine_open_init, so the directory was never created */
     struct stat st;
     ASSERT_TRUE(stat(ENGINE_TEST_DB_DIR, &st) != 0);
+#endif
 
-    /* and a normal open still works */
+    /* a normal open still works in either build */
+    db = NULL;
     ASSERT_EQ(tidesdb_open(&cfg, &db), TDB_SUCCESS);
     ASSERT_EQ(tidesdb_close(db), TDB_SUCCESS);
     (void)remove_directory(ENGINE_TEST_DB_DIR);

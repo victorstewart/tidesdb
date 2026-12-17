@@ -635,6 +635,7 @@ void engine_test_set_geteuid(uid_t (*fn)(void))
 }
 #endif
 
+#ifndef TIDESDB_ALLOW_ROOT
 /* the effective uid an open is judged by */
 static uid_t engine_effective_uid(void)
 {
@@ -645,15 +646,16 @@ static uid_t engine_effective_uid(void)
 #endif
 }
 #endif
+#endif
 
 /**
  * engine_check_privileges
- * refuse an open made as root, whose files a later open as the intended user could not write
+ * by default refuse root opens, whose files the intended user may be unable to write
  * @return TDB_SUCCESS, or TDB_ERR_ROOT_EXECUTION when the effective user is root
  */
 static int engine_check_privileges(void)
 {
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(TIDESDB_ALLOW_ROOT)
     if (engine_effective_uid() == ENGINE_ROOT_UID)
     {
         TDB_DEBUG_LOG(TDB_LOG_ERROR,
